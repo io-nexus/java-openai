@@ -356,7 +356,7 @@ public class OpenAiClient {
 
     Headers headers = Headers.of(requestHeaders);
 
-    String url = uri + "/chat/completions";
+    String url = ChatRequestUtils.chatCompletionsUrl(uri);
     Request request = new Request.Builder() //
         .url(url) //
         .method("POST", body).headers(headers) //
@@ -400,7 +400,7 @@ public class OpenAiClient {
 
     RequestBody body = RequestBody.create(bodyString, MediaType.parse("application/json"));
 
-    String url = uri + "/chat/completions";
+    String url = ChatRequestUtils.chatCompletionsUrl(uri);
     Request request = new Request.Builder().url(url).method("POST", body).build();
     try {
       return httpClient.newCall(request).execute();
@@ -446,7 +446,7 @@ public class OpenAiClient {
 
     Headers headers = Headers.of(requestHeaders);
 
-    String url = apiPrefixUrl + "/chat/completions";
+    String url = ChatRequestUtils.chatCompletionsUrl(apiPrefixUrl);
     Request request = new Request.Builder() //
         .url(url) //
         .method("POST", body).headers(headers) //
@@ -454,6 +454,21 @@ public class OpenAiClient {
     Call newCall = httpClient.newCall(request);
     newCall.enqueue(callback);
     return newCall;
+  }
+
+  /** Caller supplies a streaming request body. Disable compression to avoid buffered SSE delivery. */
+  public static EventSource streamChat(String baseUrl, String apiKey, String bodyString,
+      boolean disableCompression, ChatStreamHandler handler) {
+    if (StrUtil.isBlank(apiKey) || handler == null) {
+      throw new IllegalArgumentException("apiKey and handler are required");
+    }
+    Map<String, String> headers = new HashMap<>();
+    headers.put("Authorization", "Bearer " + apiKey);
+    if (disableCompression) {
+      headers.put("Accept-Encoding", "identity");
+    }
+    ChatStreamListener listener = new ChatStreamListener(handler);
+    return listener.handle(chatCompletions(baseUrl, headers, bodyString, listener));
   }
 
   public static EventSource chatCompletions(String apiPrefixUrl, Map<String, String> requestHeaders, String bodyString,
@@ -467,7 +482,7 @@ public class OpenAiClient {
 
     Headers headers = Headers.of(requestHeaders);
 
-    String url = apiPrefixUrl + "/chat/completions";
+    String url = ChatRequestUtils.chatCompletionsUrl(apiPrefixUrl);
     Request request = new Request.Builder() //
         .url(url) //
         .method("POST", body).headers(headers) //

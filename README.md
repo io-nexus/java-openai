@@ -12,6 +12,8 @@ The core idea: **business code should describe intent, not protocol details**. T
 
 ## Documentation
 
+The [1.3.9 guide](https://java-openai.io.nexus/) covers [stream callbacks and cancellation](https://java-openai.io.nexus/02#stream-chat) and [image generation](https://java-openai.io.nexus/15). `OpenAiClient.streamChat` reports at most one terminal callback per stream. For OpenAI-compatible streaming requests, `UniChatRequest.setStreamIncludeUsage(true)` requests usage, `false` explicitly opts out, and `null` omits `stream_options`.
+
 [java-openai documentation (tio-boot.cn)](https://tio-boot.cn/zh/59_java-openai/) · [java-openai documentation (tio-boot.com)](https://tio-boot.com/zh/59_java-openai/)
 
 | Guide | Chinese site | Alternate site |
@@ -57,7 +59,7 @@ The core idea: **business code should describe intent, not protocol details**. T
 </dependency>
 ```
 
-Define `java-openai.version` in your project dependency management to match the library you install.
+Set `java-openai.version` to `1.3.9` for this source tree, or import [nexus-bom](https://github.com/io-nexus/nexus-bom) and omit the version element. If the artifact is unavailable, install the current sources locally first.
 
 ## Configuration
 

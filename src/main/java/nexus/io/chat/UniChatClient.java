@@ -290,7 +290,7 @@ public class UniChatClient {
     } else if (ModelPlatformName.BAILIAN.equals(request.getPlatform())) {
       payload.setEnable_thinking(false);
     }
-    String raw = post(client, prefix + "/chat/completions", authHeaders("Authorization", bearer(key)), payload);
+    String raw = post(client, ChatRequestUtils.chatCompletionsUrl(prefix), authHeaders("Authorization", bearer(key)), payload);
     OpenAiChatResponse parsed = parseResponse(raw, OpenAiChatResponse.class);
     if (parsed == null || parsed.getChoices() == null || parsed.getChoices().isEmpty()
         || parsed.getChoices().get(0) == null || parsed.getChoices().get(0).getMessage() == null) {
@@ -704,6 +704,10 @@ public class UniChatClient {
    * streaming.
    */
   public static OpenAiChatRequest toOpenAiRequest(UniChatRequest uniChatRequest) {
+    return toOpenAiRequest(uniChatRequest, uniChatRequest.getStream());
+  }
+
+  private static OpenAiChatRequest toOpenAiRequest(UniChatRequest uniChatRequest, Boolean stream) {
     List<UniChatMessage> messages = uniChatRequest.getMessages();
     List<OpenAiChatMessage> openAiChatMesages = new ArrayList<>();
 
@@ -738,7 +742,10 @@ public class UniChatClient {
 
     openAiChatRequestVo.setModel(uniChatRequest.getModel());
     openAiChatRequestVo.setThinking(uniChatRequest.getThinking());
-    openAiChatRequestVo.setStream(uniChatRequest.getStream());
+    openAiChatRequestVo.setStream(stream);
+    if (Boolean.TRUE.equals(stream) && uniChatRequest.getStreamIncludeUsage() != null) {
+      openAiChatRequestVo.setStreamIncludeUsage(uniChatRequest.getStreamIncludeUsage());
+    }
     Float temperature = uniChatRequest.getTemperature();
     if (temperature != null) {
       openAiChatRequestVo.setTemperature(temperature);
@@ -777,8 +784,7 @@ public class UniChatClient {
     if (request.getApiPrefixUrl() == null || request.getApiKey() == null) {
       throw new IllegalArgumentException("Explicit API URL and key are required");
     }
-    OpenAiChatRequest body = toOpenAiRequest(request);
-    body.setStream(true);
+    OpenAiChatRequest body = toOpenAiRequest(request, true);
     return OpenAiClient.chatCompletions(request.getApiPrefixUrl(), request.getApiKey(), body, callback);
   }
 

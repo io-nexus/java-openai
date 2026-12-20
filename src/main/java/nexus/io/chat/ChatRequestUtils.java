@@ -3,11 +3,27 @@ package nexus.io.chat;
 import nexus.io.openai.chat.OpenAiChatRequest;
 import nexus.io.openai.responses.OpenAiResponsesRequest;
 import nexus.io.tio.utils.json.JsonUtils;
+import okhttp3.HttpUrl;
 
 /** Model parameter compatibility shared by chat transports. */
 public final class ChatRequestUtils {
 
   private ChatRequestUtils() {
+  }
+
+  /** Accept either an API prefix or a complete endpoint, preserving query parameters. */
+  public static String chatCompletionsUrl(String prefix) {
+    HttpUrl url = HttpUrl.get(prefix.trim());
+    String path = url.encodedPath();
+    int end = path.length();
+    while (end > 0 && path.charAt(end - 1) == '/') {
+      end--;
+    }
+    path = path.substring(0, end);
+    if (!path.endsWith("/chat/completions")) {
+      path += "/chat/completions";
+    }
+    return url.newBuilder().encodedPath(path).build().toString();
   }
 
   /**

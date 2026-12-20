@@ -4,9 +4,6 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import nexus.io.consts.ModelPlatformName;
 import nexus.io.exception.GenerateException;
 import nexus.io.gitee.GiteeConst;
@@ -24,8 +21,6 @@ import okhttp3.RequestBody;
 import okhttp3.Response;
 
 public class UniImageClient {
-  private static final Logger log = LoggerFactory.getLogger(UniImageClient.class);
-  
   public static boolean debug = false;
   public static final String GITEE_API_URL = EnvUtils.get("GITEE_API_URL", GiteeConst.API_PREFIX_URL);
   public static final String OPENAI_API_URL = EnvUtils.get("OPENAI_API_URL", OpenAiConst.API_PREFIX_URL);
@@ -88,31 +83,33 @@ public class UniImageClient {
       }
     }
 
-    OpenAiImageRequest openAiImageRequest = new OpenAiImageRequest(request);
-    String requestBodyString = JsonUtils.toSkipNullJson(openAiImageRequest);
-    UniImageResponse respVo = null;
+    return generateImage(baseUrl, apiKey, new OpenAiImageRequest(request),
+        ModelPlatformName.GITEE.equals(platform) ? ModelPlatformName.GITEE : ModelPlatformName.OPENAI);
+  }
+
+  public static UniImageResponse generateImage(String baseUrl, String apiKey, OpenAiImageRequest request) {
+    return generateImage(baseUrl, apiKey, request, ModelPlatformName.OPENAI);
+  }
+
+  private static UniImageResponse generateImage(String baseUrl, String apiKey, OpenAiImageRequest request, String provider) {
+    String requestBodyString = JsonUtils.toSkipNullJson(request);
     try (Response response = generateImage(baseUrl, apiKey, requestBodyString)) {
-      int code = response.code();
       String bodyString = response.body().string();
       if (response.isSuccessful()) {
         try {
-          respVo = JsonUtils.parse(bodyString, UniImageResponse.class);
-          respVo.setRawResponse(bodyString);
-
-        } catch (Exception e) {
-          log.error("status code:{},response body:{}", code, bodyString);
-          throw new GenerateException(ModelPlatformName.GITEE, "LLM generated failed", GITEE_API_URL, requestBodyString,
-              code, bodyString);
+          UniImageResponse result = JsonUtils.parse(bodyString, UniImageResponse.class);
+          if (result != null) {
+            result.setRawResponse(bodyString);
+            return result;
+          }
+        } catch (RuntimeException ignored) {
+          // Report invalid payloads with the same request context as HTTP errors.
         }
-        respVo.setRawResponse(bodyString);
-      } else {
-        log.error("status code:{},response body:{}", code, bodyString);
-        throw new GenerateException(ModelPlatformName.GITEE, "LLM generated failed", GITEE_API_URL, requestBodyString,
-            code, bodyString);
       }
-    } catch (IOException e1) {
-      throw new RuntimeException(e1);
+      throw new GenerateException(provider, "LLM generated failed", baseUrl, requestBodyString,
+          response.code(), bodyString);
+    } catch (IOException e) {
+      throw new RuntimeException(e);
     }
-    return respVo;
   }
 }

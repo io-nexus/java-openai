@@ -22,6 +22,7 @@ public class UniChatRequest {
   private String systemPrompt;;
   private boolean cacheSystemPrompt;
   private Boolean stream;
+  private Boolean streamIncludeUsage;
   private List<UniChatMessage> messages;
   private Float temperature;
   private String cachedId;
@@ -292,6 +293,16 @@ public class UniChatRequest {
 
   public UniChatRequest setStream(Boolean stream) {
     this.stream = stream;
+    return this;
+  }
+
+  public Boolean getStreamIncludeUsage() {
+    return streamIncludeUsage;
+  }
+
+  /** Null omits stream_options for providers that do not support it. */
+  public UniChatRequest setStreamIncludeUsage(Boolean streamIncludeUsage) {
+    this.streamIncludeUsage = streamIncludeUsage;
     return this;
   }
 
